@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Instagram, MapPin, MessageCircle, Plus, Star } from 'lucide-react';
+import { ArrowRight, Check, Instagram, Loader2, MapPin, MessageCircle, Plus, Star } from 'lucide-react';
 import {
   BOOKING_SERVICES,
   BOOKING_TIMES,
@@ -69,11 +69,13 @@ export function HomePage({
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [bookingError, setBookingError] = useState('');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingConfirmed, setBookingConfirmed] = useState<null | {
     service: string;
     day: string;
     time: string;
     name: string;
+    phone: string;
   }>(null);
 
   const activeSwatch = CLOTH_SWATCHES.find((s) => s.id === activeSwatchId) ?? CLOTH_SWATCHES[0];
@@ -86,7 +88,9 @@ export function HomePage({
     document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleBookSubmit = (e: React.FormEvent) => {
+  const FORMSPREE_URL = 'https://formspree.io/f/xrpkadjz';
+
+  const handleBookSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!guestName.trim() || guestPhone.trim().length < 6) {
       setBookingError(
@@ -96,22 +100,68 @@ export function HomePage({
       );
       return;
     }
-    setBookingError('');
+
     const svc = BOOKING_SERVICES.find((s) => s.id === serviceId) ?? BOOKING_SERVICES[0];
     const dayObj = upcomingDays.find((d) => d.iso === selectedDay) ?? upcomingDays[0];
-    onCreateBooking({
-      service: svc.name.en,
-      day: `${dayObj.label} ${dayObj.sub}`,
-      time: selectedTime,
-      name: guestName.trim(),
-      phone: guestPhone.trim(),
-    });
-    setBookingConfirmed({
-      service: svc.name[lang],
-      day: `${dayObj.label} · ${dayObj.sub}`,
-      time: selectedTime,
-      name: guestName.trim(),
-    });
+    const formattedDay = `${dayObj.label} ${dayObj.sub} (${dayObj.iso})`;
+
+    setBookingError('');
+    setBookingConfirmed(null);
+    setBookingSubmitting(true);
+
+    try {
+      const response = await fetch(FORMSPREE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: `iCLASSÈ Fitting Booking — ${svc.name.en}`,
+          service: svc.name.en,
+          day: formattedDay,
+          time: selectedTime,
+          name: guestName.trim(),
+          phone: guestPhone.trim(),
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || data?.ok === false) {
+        const apiMessage =
+          data?.errors?.map((err: { message?: string }) => err.message).filter(Boolean).join(', ') ||
+          data?.error ||
+          `Request failed (${response.status})`;
+        throw new Error(apiMessage);
+      }
+
+      onCreateBooking({
+        service: svc.name.en,
+        day: `${dayObj.label} ${dayObj.sub}`,
+        time: selectedTime,
+        name: guestName.trim(),
+        phone: guestPhone.trim(),
+      });
+      setBookingConfirmed({
+        service: svc.name[lang],
+        day: `${dayObj.label} · ${dayObj.sub}`,
+        time: selectedTime,
+        name: guestName.trim(),
+        phone: guestPhone.trim(),
+      });
+      setGuestName('');
+      setGuestPhone('');
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : '';
+      setBookingError(
+        isAr
+          ? `تعذّر إرسال الطلب حالياً${detail ? ` (${detail})` : ''}. يرجى المحاولة مرة أخرى أو التواصل عبر واتساب.`
+          : `Could not send your booking${detail ? `: ${detail}` : ''}. Please try again or reach us on WhatsApp.`,
+      );
+    } finally {
+      setBookingSubmitting(false);
+    }
   };
 
   return (
@@ -710,167 +760,232 @@ export function HomePage({
               </div>
             </div>
 
-            <form
-              onSubmit={handleBookSubmit}
-              className="space-y-8 border border-white/12 bg-[#121212] p-6 md:p-9"
-            >
-              {/* Step 1: Service */}
-              <div>
-                <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
-                  {isAr ? '1 · الخدمة' : '1 · Service'}
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {BOOKING_SERVICES.map((svc) => {
-                    const active = serviceId === svc.id;
-                    return (
-                      <button
-                        key={svc.id}
-                        type="button"
-                        onClick={() => {
-                          setServiceId(svc.id);
-                          setBookingConfirmed(null);
-                        }}
-                        className={`border p-4 text-start transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0a0a0a]'
-                            : 'border-white/15 bg-[#0a0a0a] text-[#f3f3f1] hover:border-white/40'
-                        }`}
-                      >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium text-sm">{svc.name[lang]}</span>
-                          <span
-                            className={`tabular-nums text-[0.72rem] ${
-                              active ? 'text-[#0a0a0a]/70' : 'text-[#8d8d8d]'
-                            }`}
-                          >
-                            {svc.duration}
-                          </span>
-                        </div>
-                        <p
-                          className={`mt-1 text-xs leading-relaxed ${
-                            active ? 'text-[#0a0a0a]/80' : 'text-[#8d8d8d]'
+            {bookingConfirmed ? (
+              <div
+                className="flex flex-col items-start gap-6 border border-white/20 bg-[#121212] p-8 md:p-11"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-[#f3f3f1] text-[#0a0a0a]">
+                  <Check className="h-7 w-7" strokeWidth={2} />
+                </div>
+
+                <div>
+                  <h3 className="font-serif-display text-[clamp(2rem,3.6vw,2.75rem)] leading-none text-[#f3f3f1]">
+                    {isAr ? 'تم الإرسال' : 'Submitted'}
+                  </h3>
+                  <p className="mt-3 max-w-md text-[0.96rem] leading-relaxed text-[#c9c9c7]">
+                    {isAr
+                      ? 'تم استلام طلب حجزك بنجاح. سيتواصل معك فريق البوتيك عبر واتساب لتأكيد الموعد.'
+                      : 'Your appointment request has been sent. Our team will confirm with you on WhatsApp shortly.'}
+                  </p>
+                </div>
+
+                <dl className="grid w-full grid-cols-1 gap-4 border-y border-white/12 py-5 text-sm sm:grid-cols-2 tabular-nums">
+                  <div>
+                    <dt className="text-xs text-[#8d8d8d]">{isAr ? 'الخدمة' : 'Service'}</dt>
+                    <dd className="mt-1 text-[#f3f3f1]">{bookingConfirmed.service}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#8d8d8d]">{isAr ? 'اليوم والوقت' : 'Day & time'}</dt>
+                    <dd className="mt-1 text-[#f3f3f1]">
+                      {bookingConfirmed.day} · {bookingConfirmed.time}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#8d8d8d]">{isAr ? 'الاسم' : 'Name'}</dt>
+                    <dd className="mt-1 text-[#f3f3f1]">{bookingConfirmed.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#8d8d8d]">{isAr ? 'الهاتف' : 'Phone'}</dt>
+                    <dd className="mt-1 text-[#f3f3f1]" dir="ltr">
+                      {bookingConfirmed.phone}
+                    </dd>
+                  </div>
+                </dl>
+
+                <button
+                  type="button"
+                  onClick={() => setBookingConfirmed(null)}
+                  className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/30 px-6 text-sm text-[#f3f3f1] transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
+                >
+                  {isAr ? 'حجز موعد آخر' : 'Book another appointment'}
+                </button>
+              </div>
+            ) : (
+              <form
+                action={FORMSPREE_URL}
+                method="POST"
+                onSubmit={handleBookSubmit}
+                className="space-y-8 border border-white/12 bg-[#121212] p-6 md:p-9"
+              >
+                <input
+                  type="hidden"
+                  name="_subject"
+                  value={`iCLASSÈ Fitting Booking — ${(BOOKING_SERVICES.find((s) => s.id === serviceId) ?? BOOKING_SERVICES[0]).name.en}`}
+                />
+                <input
+                  type="hidden"
+                  name="service"
+                  value={(BOOKING_SERVICES.find((s) => s.id === serviceId) ?? BOOKING_SERVICES[0]).name.en}
+                />
+                <input
+                  type="hidden"
+                  name="day"
+                  value={(() => {
+                    const dayObj = upcomingDays.find((d) => d.iso === selectedDay) ?? upcomingDays[0];
+                    return `${dayObj.label} ${dayObj.sub} (${dayObj.iso})`;
+                  })()}
+                />
+                <input type="hidden" name="time" value={selectedTime} />
+                {/* Step 1: Service */}
+                <div>
+                  <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
+                    {isAr ? '1 · الخدمة' : '1 · Service'}
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {BOOKING_SERVICES.map((svc) => {
+                      const active = serviceId === svc.id;
+                      return (
+                        <button
+                          key={svc.id}
+                          type="button"
+                          onClick={() => setServiceId(svc.id)}
+                          className={`border p-4 text-start transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0a0a0a]'
+                              : 'border-white/15 bg-[#0a0a0a] text-[#f3f3f1] hover:border-white/40'
                           }`}
                         >
-                          {svc.desc[lang]}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 2: Day */}
-              <div>
-                <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
-                  {isAr ? '2 · اليوم' : '2 · Day'}
-                </p>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                  {upcomingDays.map((d) => {
-                    const active = selectedDay === d.iso;
-                    return (
-                      <button
-                        key={d.iso}
-                        type="button"
-                        onClick={() => {
-                          setSelectedDay(d.iso);
-                          setBookingConfirmed(null);
-                        }}
-                        className={`border py-2.5 text-center transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0a0a0a]'
-                            : 'border-white/15 bg-[#0a0a0a] text-[#c9c9c7] hover:border-white/40'
-                        }`}
-                      >
-                        <span className="block text-[0.72rem]">{d.label}</span>
-                        <span className="tabular-nums mt-0.5 block text-xs font-medium">{d.sub}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 3: Time */}
-              <div>
-                <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
-                  {isAr ? '3 · الوقت' : '3 · Time'}
-                </p>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {BOOKING_TIMES.map((t) => {
-                    const active = selectedTime === t;
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTime(t);
-                          setBookingConfirmed(null);
-                        }}
-                        className={`tabular-nums border py-2.5 text-xs transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#f3f3f1] bg-[#f3f3f1] font-medium text-[#0a0a0a]'
-                            : 'border-white/15 bg-[#0a0a0a] text-[#c9c9c7] hover:border-white/40'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 4: Details */}
-              <div>
-                <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
-                  {isAr ? '4 · بياناتك' : '4 · Your details'}
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    placeholder={isAr ? 'الاسم الكامل' : 'Name'}
-                    className="h-12 border border-white/20 bg-[#0a0a0a] px-4 text-sm text-[#f3f3f1] placeholder:text-[#6f6f6f] focus:border-white focus:outline-none"
-                  />
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder="+962 79 ..."
-                    className="h-12 border border-white/20 bg-[#0a0a0a] px-4 text-sm text-[#f3f3f1] placeholder:text-[#6f6f6f] focus:border-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {bookingError ? (
-                <p className="text-sm text-amber-300" role="alert">
-                  {bookingError}
-                </p>
-              ) : null}
-
-              {bookingConfirmed ? (
-                <div className="flex items-start gap-3 border border-white/25 bg-white/[0.06] p-4">
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#f3f3f1]" />
-                  <div className="space-y-1 text-sm">
-                    <p className="font-medium text-[#f3f3f1]">
-                      {isAr ? 'تم تسجيل طلب الموعد بنجاح.' : 'Appointment request received.'}
-                    </p>
-                    <p className="text-[#c9c9c7]">
-                      {bookingConfirmed.service} · {bookingConfirmed.day} · {bookingConfirmed.time} ·{' '}
-                      {bookingConfirmed.name}
-                    </p>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-medium text-sm">{svc.name[lang]}</span>
+                            <span
+                              className={`tabular-nums text-[0.72rem] ${
+                                active ? 'text-[#0a0a0a]/70' : 'text-[#8d8d8d]'
+                              }`}
+                            >
+                              {svc.duration}
+                            </span>
+                          </div>
+                          <p
+                            className={`mt-1 text-xs leading-relaxed ${
+                              active ? 'text-[#0a0a0a]/80' : 'text-[#8d8d8d]'
+                            }`}
+                          >
+                            {svc.desc[lang]}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ) : null}
 
-              <button
-                type="submit"
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#f3f3f1] px-6 text-sm font-medium text-[#0a0a0a] transition-colors hover:bg-white cursor-pointer"
-              >
-                <span>{isAr ? 'تأكيد الموعد' : 'Confirm appointment'}</span>
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.5} />
-              </button>
-            </form>
+                {/* Step 2: Day */}
+                <div>
+                  <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
+                    {isAr ? '2 · اليوم' : '2 · Day'}
+                  </p>
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                    {upcomingDays.map((d) => {
+                      const active = selectedDay === d.iso;
+                      return (
+                        <button
+                          key={d.iso}
+                          type="button"
+                          onClick={() => setSelectedDay(d.iso)}
+                          className={`border py-2.5 text-center transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0a0a0a]'
+                              : 'border-white/15 bg-[#0a0a0a] text-[#c9c9c7] hover:border-white/40'
+                          }`}
+                        >
+                          <span className="block text-[0.72rem]">{d.label}</span>
+                          <span className="tabular-nums mt-0.5 block text-xs font-medium">{d.sub}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 3: Time */}
+                <div>
+                  <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
+                    {isAr ? '3 · الوقت' : '3 · Time'}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {BOOKING_TIMES.map((t) => {
+                      const active = selectedTime === t;
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setSelectedTime(t)}
+                          className={`tabular-nums border py-2.5 text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#f3f3f1] bg-[#f3f3f1] font-medium text-[#0a0a0a]'
+                              : 'border-white/15 bg-[#0a0a0a] text-[#c9c9c7] hover:border-white/40'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 4: Details */}
+                <div>
+                  <p className="mb-3 text-xs tracking-[0.16em] text-[#8d8d8d]">
+                    {isAr ? '4 · بياناتك' : '4 · Your details'}
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder={isAr ? 'الاسم الكامل' : 'Name'}
+                      className="h-12 border border-white/20 bg-[#0a0a0a] px-4 text-sm text-[#f3f3f1] placeholder:text-[#6f6f6f] focus:border-white focus:outline-none"
+                    />
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      dir="ltr"
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder="+962 79 ..."
+                      className="h-12 border border-white/20 bg-[#0a0a0a] px-4 text-sm text-[#f3f3f1] placeholder:text-[#6f6f6f] focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {bookingError ? (
+                  <p className="text-sm text-amber-300" role="alert">
+                    {bookingError}
+                  </p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={bookingSubmitting}
+                  className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#f3f3f1] px-6 text-sm font-medium text-[#0a0a0a] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+                >
+                  {bookingSubmitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{isAr ? 'جارٍ الإرسال...' : 'Submitting...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{isAr ? 'تأكيد الموعد' : 'Confirm appointment'}</span>
+                      <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.5} />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </section>
