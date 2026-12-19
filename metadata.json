@@ -1,0 +1,6 @@
+{
+  "name": "iCLASSÈ — European Menswear, Amman",
+  "description": "European menswear and Scabal made-to-measure boutique at Al Baraka Mall, 2nd floor, Sweifieh, Amman. Since 2012.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

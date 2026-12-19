@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0a0a0a;
+  --ink-2: #121212;
+  --ink-3: #1a1a1a;
+  --paper: #f3f3f1;
+  --soft: #c9c9c7;
+  --mute: #8d8d8d;
+  --line: rgba(255, 255, 255, 0.12);
+  --mark: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --serif: "Bodoni Moda", "Times New Roman", Georgia, serif;
+  --sans: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #c8c8c8 38%, #f4f4f2 54%, #7a7a7a 100%);
+}
+
+html:lang(ar) {
+  --sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--ink);
+    color: var(--paper);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--sans);
+    background-color: var(--ink);
+    color: var(--paper);
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f3f3f1;
+    outline-offset: 3px;
+  }
+}
+
+.font-mark {
+  font-family: var(--mark);
+  letter-spacing: 0.05em;
+}
+
+.font-serif-display {
+  font-family: var(--serif);
+}
+
+html:lang(ar) .font-serif-display {
+  font-family: "IBM Plex Sans Arabic", var(--sans);
+  letter-spacing: 0;
+}
+
+.chrome-text {
+  background: var(--chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-sweep {
+  background: linear-gradient(100deg, #8e8e8e 0%, #8e8e8e 40%, #ffffff 50%, #8e8e8e 60%, #8e8e8e 100%)
+    no-repeat;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: background-position 0.65s cubic-bezier(0.2, 0.7, 0.1, 1), letter-spacing 0.55s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+.group:hover .brand-sweep,
+.brand-sweep-active {
+  background-position: 0% 0;
+}
+
+/* Tactile procedural textile swatches (matching Scabal cloth book feel) */
+.swatch-chalk {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 22px,
+      rgba(224, 232, 248, 0.28) 22px,
+      rgba(224, 232, 248, 0.28) 23px,
+      transparent 23px,
+      transparent 44px
+    ),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 80% at 35% 15%, #1d2a45 0%, #0d1526 58%, #070b14 100%);
+}
+
+.swatch-glen {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, transparent 0 38px, rgba(215, 220, 228, 0.22) 38px 39px, transparent 39px 44px, rgba(165, 175, 195, 0.14) 44px 45px, transparent 45px 76px),
+    repeating-linear-gradient(0deg, transparent 0 38px, rgba(215, 220, 228, 0.22) 38px 39px, transparent 39px 44px, rgba(165, 175, 195, 0.14) 44px 45px, transparent 45px 76px),
+    radial-gradient(120% 90% at 50% 20%, #3a3d42 0%, #23262a 65%, #141619 100%);
+}
+
+.swatch-flannel {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 3px, rgba(0, 0, 0, 0.04) 3px 6px),
+    radial-gradient(130% 90% at 40% 20%, #525558 0%, #35373a 58%, #1e2022 100%);
+}
+
+.swatch-herringbone {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.06) 0 2px,
+      transparent 2px 6px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.28) 0 2px,
+      transparent 2px 6px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0 12px,
+      rgba(0, 0, 0, 0.12) 12px 24px
+    ),
+    radial-gradient(120% 90% at 30% 25%, #2f3136 0%, #1d1e22 65%, #101114 100%);
+}
+
+.swatch-evening {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 2px),
+    radial-gradient(100% 70% at 35% 15%, #202124 0%, #0e0f11 55%, #050506 100%);
+}
+
+.swatch-midnight {
+  background:
+    repeating-linear-gradient(45deg, rgba(190, 208, 255, 0.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 80% at 35% 20%, #18233c 0%, #0d1425 60%, #060912 100%);
+}
+
+.swatch-windowpane {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(205, 220, 250, 0.22) 46px 47px, transparent 47px 48px),
+    repeating-linear-gradient(0deg, transparent 0 46px, rgba(205, 220, 250, 0.22) 46px 47px, transparent 47px 48px),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 85% at 40% 25%, #1c2c4a 0%, #0f192d 62%, #070c17 100%);
+}
+
+.cloth-peel-sheet {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(220, 226, 240, 0.2) 22px 23px, transparent 23px 46px),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 4px),
+    radial-gradient(120% 80% at 50% 0%, #1c2a46 0%, #0d1424 60%, #070b14 100%);
+  box-shadow: 0 -40px 80px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes scroll-drip {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.9;
+  }
+  55% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+.animate-scroll-drip {
+  transform-origin: top;
+  animation: scroll-drip 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-scroll-drip {
+    animation: none;
+  }
+  .brand-sweep {
+    transition: none;
+  }
+}
+
+/* Tabular figures for numbers, prices, sizing tables, orders */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
